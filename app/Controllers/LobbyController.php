@@ -11,6 +11,9 @@ use App\Models\Lobby;
 use DomainException;
 use PDOException;
 
+use App\Core\Database;
+use Throwable;
+
 class LobbyController extends Controller
 {
     // Проверка авторизации пользователя
@@ -384,29 +387,52 @@ class LobbyController extends Controller
         $roundModel = new VotingRound();
         $roundModel->finish($lobbyId);
         
-        $lobby = (new Lobby())->findById($lobbyId);
+        $pdo = Database::getConnection();
         
-        if ($lobby === null) {
-            http_response_code(404);
-            return;
+        // Получаем данные из согласованного снимка БД
+        $pdo->exec(
+            'SET TRANSACTION ISOLATION LEVEL REPEATABLE READ'
+            );
+        
+        $pdo->beginTransaction();
+        
+        try {
+            $lobby = (new Lobby())->findById($lobbyId);
+            
+            if ($lobby === null) {
+                $pdo->commit();
+                http_response_code(404);
+                return;
+            }
+            
+            $round = $roundModel->getLatest($lobbyId);
+            
+            $vote = new Vote();
+            
+            $data = [
+                'status' => $lobby['status'],
+                'player_count' => (int) $lobby['player_count'],
+                'round_id' => (int) ($round['id'] ?? 0),
+                'maps' => $round
+                ? $vote->getMapVotes((int) $round['id'])
+                : [],
+                'modes' => $round
+                ? $vote->getModeVotes((int) $round['id'])
+                : []
+            ];
+            
+            $pdo->commit();
+            
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            
+            throw $e;
         }
-        
-        $round = $roundModel->getLatest($lobbyId);
-        
-        $vote = new Vote();
         
         header('Content-Type: application/json; charset=utf-8');
         
-        echo json_encode([
-            'status' => $lobby['status'],
-            'player_count' => (int) $lobby['player_count'],
-            'round_id' => (int) ($round['id'] ?? 0),
-            'maps' => $round
-            ? $vote->getMapVotes((int) $round['id'])
-            : [],
-            'modes' => $round
-            ? $vote->getModeVotes((int) $round['id'])
-            : []
-        ], JSON_UNESCAPED_UNICODE);
+        echo json_encode($data, JSON_UNESCAPED_UNICODE);
     }
 }
