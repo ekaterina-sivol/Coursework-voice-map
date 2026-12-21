@@ -190,6 +190,23 @@ class VotingRound
         return $round === false ? null : $round;
     }
     
+    // Завершение всех просроченных голосований
+    public function finishExpired(): void
+    {
+        $stmt = $this->pdo->query(
+            "SELECT DISTINCT lobby_id
+         FROM voting_rounds
+         WHERE status = 'active'
+           AND ends_at <= NOW()"
+            );
+        
+        $lobbyIds = $stmt->fetchAll(PDO::FETCH_COLUMN);
+        
+        foreach ($lobbyIds as $lobbyId) {
+            $this->finish((int) $lobbyId);
+        }
+    }
+    
     // Завершение голосования после истечения времени
     public function finish(int $lobbyId): void
     {

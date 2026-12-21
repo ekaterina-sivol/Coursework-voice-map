@@ -38,6 +38,9 @@ class LobbyController extends Controller
     {
         $userId = $this->requireAuth();
         
+        $roundModel = new VotingRound();
+        $roundModel->finishExpired();
+        
         $lobbyModel = new Lobby();
         
         $this->view('lobbies', [
