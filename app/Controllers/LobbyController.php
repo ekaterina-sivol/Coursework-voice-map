@@ -164,7 +164,13 @@ class LobbyController extends Controller
         
         $error = $_SESSION['lobby_error'] ?? '';
         
-        $round = $roundModel->getLatest($lobbyId);
+        // Проверяем участие пользователя в лобби
+        $isMember = $lobbyModel->isMember($lobbyId, $userId);
+        
+        // Данные голосования доступны только участникам
+        $round = $isMember
+        ? $roundModel->getLatest($lobbyId)
+        : null;
         
         $maps = [];
         $modes = [];
@@ -188,15 +194,14 @@ class LobbyController extends Controller
         $this->view('lobby', [
             'lobby' => $lobby,
             'members' => $lobbyModel->getMembers($lobbyId),
-            'isMember' => $lobbyModel->isMember(
-                $lobbyId,
-                $userId
-                ),
+            'isMember' => $isMember,
             'isCreator' => (int) $lobby['creator_id'] === $userId,
             'userId' => $userId,
             'error' => $error,
             'round' => $round,
-            'history' => $roundModel->getHistory($lobbyId),
+            'history' => $isMember
+            ? $roundModel->getHistory($lobbyId)
+            : [],
             'maps' => $maps,
             'modes' => $modes,
             'userMap' => $userMap,
@@ -371,7 +376,7 @@ class LobbyController extends Controller
     // Получение актуального состояния голосования
     public function votingStatus(): void
     {
-        $this->requireAuth();
+        $userId = $this->requireAuth();
         
         $lobbyId = filter_var(
             $_GET['id'] ?? '',
@@ -397,11 +402,19 @@ class LobbyController extends Controller
         $pdo->beginTransaction();
         
         try {
-            $lobby = (new Lobby())->findById($lobbyId);
+            $lobbyModel = new Lobby();
+            $lobby = $lobbyModel->findById($lobbyId);
             
             if ($lobby === null) {
                 $pdo->commit();
                 http_response_code(404);
+                return;
+            }
+            
+            // Проверяем право доступа к данным голосования
+            if (!$lobbyModel->isMember($lobbyId, $userId)) {
+                $pdo->commit();
+                http_response_code(403);
                 return;
             }
             

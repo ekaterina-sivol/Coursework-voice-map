@@ -416,7 +416,8 @@ $isVoting = $isMember
 <?php endif; ?>
 
 <?php if (
-    $round !== null
+    $isMember
+    && $round !== null
     && $round['status'] === 'completed'
 ): ?>
 
@@ -519,6 +520,8 @@ $isVoting = $isMember
 
 <?php endif; ?>
 
+<?php if ($isMember): ?>
+
 <section class="voting-history">
 
     <h2>История голосований</h2>
@@ -570,7 +573,7 @@ $isVoting = $isMember
     <?php endif; ?>
 
 </section>
-
+<?php endif; ?>
 </main>
 
 <script>
@@ -673,7 +676,9 @@ async function updateVoting() {
     }
 }
 
-setInterval(updateVoting, 2000);
+<?php if ($isMember): ?>
+    setInterval(updateVoting, 2000);
+<?php endif; ?>
 
 // Сохраняем положение страницы при голосовании
 const scrollKey = 'voting-scroll-' + lobbyId;
