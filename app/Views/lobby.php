@@ -176,7 +176,7 @@ $isVoting = $isMember
             <?php if ($isCreator): ?>
 
                 <p>Вы создатель этого лобби.</p>
-                
+
                 <?php if ($lobby['status'] !== 'voting'): ?>
 
     <?php if ((int) $lobby['player_count'] >= 2): ?>
@@ -226,7 +226,7 @@ $isVoting = $isMember
     <a href="/lobbies">
         Вернуться к списку лобби
     </a>
-    
+
     <?php if (
     $isMember
     && $lobby['status'] === 'voting'
@@ -472,7 +472,7 @@ $isVoting = $isMember
 
             <h3>Победивший режим</h3>
 
-            
+
 
             <?php foreach ($modes as $mode): ?>
 
@@ -572,6 +572,45 @@ $isVoting = $isMember
 
     <?php endif; ?>
 
+        <?php if ($lobby['status'] !== 'voting'): ?>
+
+            <?php if ($isCreator): ?>
+
+                <form action="/lobby/delete" method="POST"
+                      onsubmit="return confirm('Вы действительно хотите удалить лобби? Все раунды и результаты голосований будут удалены.');">
+
+                    <input type="hidden" name="csrf_token"
+                           value="<?= htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8') ?>">
+
+                    <input type="hidden" name="lobby_id"
+                           value="<?= (int) $lobby['id'] ?>">
+
+                    <button type="submit">
+                        Удалить лобби
+                    </button>
+
+                </form>
+
+            <?php elseif ($isMember): ?>
+
+                <form action="/lobby/leave" method="POST"
+                      onsubmit="return confirm('Вы действительно хотите покинуть лобби?');">
+
+                    <input type="hidden" name="csrf_token"
+                           value="<?= htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8') ?>">
+
+                    <input type="hidden" name="lobby_id"
+                           value="<?= (int) $lobby['id'] ?>">
+
+                    <button type="submit">
+                        Покинуть лобби
+                    </button>
+
+                </form>
+
+            <?php endif; ?>
+
+        <?php endif; ?>
 </section>
 <?php endif; ?>
 </main>
@@ -604,7 +643,7 @@ $isVoting = $isMember
 
         updateTimer();
     }
-    
+
     const lobbyId = <?= (int) $lobby['id'] ?>;
 const lobbyStatus = <?= json_encode($lobby['status']) ?>;
 const roundId = <?= (int) ($round['id'] ?? 0) ?>;
@@ -618,6 +657,10 @@ async function updateVoting() {
         );
 
         if (!response.ok) {
+            if (response.status === 403 || response.status === 404) {
+                window.location.href = '/lobbies';
+            }
+
             return;
         }
 
@@ -699,7 +742,7 @@ if (savedScroll !== null) {
         window.scrollTo(0, Number(savedScroll));
     });
 }
-    
+
 // Переключение карт и игровых режимов
 const tabKey = 'voting-tab-' + lobbyId + '-' + roundId;
 

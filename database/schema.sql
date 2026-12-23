@@ -56,6 +56,7 @@ CREATE TABLE IF NOT EXISTS lobby_members (
     joined_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     PRIMARY KEY (lobby_id, user_id),
+    UNIQUE (user_id),
 
     CONSTRAINT fk_lobby_members_lobby
         FOREIGN KEY (lobby_id) REFERENCES lobbies(id)
@@ -87,8 +88,9 @@ CREATE TABLE IF NOT EXISTS voting_rounds (
     CONSTRAINT uq_voting_round_number
         UNIQUE (lobby_id, round_number),
 
-    CONSTRAINT fk_voting_rounds_lobby
-        FOREIGN KEY (lobby_id) REFERENCES lobbies(id),
+    CONSTRAINT fk_voting_rounds_lobby_cascade
+        FOREIGN KEY (lobby_id) REFERENCES lobbies(id)
+        ON DELETE CASCADE,
 
     CONSTRAINT fk_voting_rounds_map
         FOREIGN KEY (winning_map_id) REFERENCES maps(id),
@@ -116,8 +118,9 @@ CREATE TABLE IF NOT EXISTS map_votes (
 
     PRIMARY KEY (round_id, user_id),
 
-    CONSTRAINT fk_map_votes_round
-        FOREIGN KEY (round_id) REFERENCES voting_rounds(id),
+    CONSTRAINT fk_map_votes_round_cascade
+        FOREIGN KEY (round_id) REFERENCES voting_rounds(id)
+        ON DELETE CASCADE,
 
     CONSTRAINT fk_map_votes_user
         FOREIGN KEY (user_id) REFERENCES users(id),
@@ -139,8 +142,9 @@ CREATE TABLE IF NOT EXISTS mode_votes (
 
     PRIMARY KEY (round_id, user_id),
 
-    CONSTRAINT fk_mode_votes_round
-        FOREIGN KEY (round_id) REFERENCES voting_rounds(id),
+    CONSTRAINT fk_mode_votes_round_cascade
+        FOREIGN KEY (round_id) REFERENCES voting_rounds(id)
+        ON DELETE CASCADE,
 
     CONSTRAINT fk_mode_votes_user
         FOREIGN KEY (user_id) REFERENCES users(id),

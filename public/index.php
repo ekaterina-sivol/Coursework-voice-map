@@ -56,7 +56,8 @@ $router->post('/lobby/create', [$lobbyController, 'create']);
 
 $router->get('/lobby', [$lobbyController, 'show']);
 $router->post('/lobby/join', [$lobbyController, 'join']);
-
+$router->post('/lobby/leave', [$lobbyController, 'leave']);
+$router->post('/lobby/delete', [$lobbyController, 'delete']);
 // Голосование
 $router->post('/lobby/start', [$lobbyController, 'startVoting']);
 $router->post('/lobby/vote', [$lobbyController, 'vote']);
